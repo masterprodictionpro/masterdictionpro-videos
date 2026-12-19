@@ -3,7 +3,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from music import make_track
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
-# SHORT style (from video 30 on, changed 2026-12-19): 4-6 second videos, the tongue twister is on
+# SHORT videos (from video 30 on, changed 2026-12-19): 4-6 second videos, the tongue twister is on
 # screen from the very first frame (no separate hook screen), so even people who swipe fast
 # watch to the end, and people who try it watch it again and again. Keep twisters to 8-12 words.
 W, H, FPS = 1080, 1920, 30
@@ -13,7 +13,8 @@ font = lambda w, s: ImageFont.truetype(F + w + ".ttf", s)
 # level -> (color, seconds)
 LV = {"EASY":((46,204,113),4),"MEDIUM":((52,152,219),5),"HARD":((255,165,0),5),"SUPER HARD":((255,70,90),6)}
 BGS = [((20,40,70),(60,20,80)),((70,30,20),(20,30,70)),((15,15,30),(80,10,40)),((10,50,50),(30,20,70)),((40,20,60),(10,40,60))]
-# 01-29: long 15-25s style (posted). From 30 on: SHORT style - 8-12 words, 4-6s videos.
+# 01-29: old style, 15-25s videos (posted). From 30 on: short videos, ALTERNATING short twisters
+# (8-12 words, 4-6s) and long twisters (20-30 words, 7s): odd numbers long, even numbers short.
 RAW = [
  ("bricks","EASY","Big Brad the builder bought a batch of brown bricks, but the brown bricks Brad bought were broken, so Brad brought back the broken brown bricks and bought better bricks."),
  ("trucker","HARD","Tired Trent the trucker towed twelve tons of tangled timber through the twisting town, trying to take the tight turn twice before the traffic trapped his truck."),
@@ -45,19 +46,23 @@ RAW = [
  ("jazz","SUPER HARD","Jazzy Jessie's jazz band jams on Thursdays, but Jessie's sax squeaks, so Jessie switches to the shiny xylophone, and the jazzy jam sounds surprisingly zesty."),
  ("bus","EASY","Ben's bus was busy, so Ben stood by the back seat, but the bumpy bus bounced Ben right into a big bag of bananas."),
  ("garden","MEDIUM","Grandma Grace grows great green grapes in her garden."),
- ("stove","HARD","Scott scrubbed the sticky steel stove with a stiff sponge."),
+ ("stove","HARD","Scott scraped the sticky stuff off the scratched steel stove, but the sticky stuff stuck, so Scott spent sixty seconds scrubbing it with a strong sponge."),
  ("robot","SUPER HARD","Ruby the round robot rarely writes really weird words."),
- ("notebooks","EASY","Nine new notebooks for Nina, nine old notebooks for Ned."),
+ ("notebooks","EASY","Nina needs nine new notebooks, but her neighbor Ned has only nine old notebooks, so Nina and Ned walk to the new newsstand nearby."),
  ("doctor","MEDIUM","Doctor Dot told Tom to take two tiny tablets daily."),
- ("violin","HARD","Bob broke Vera's violin bow, so Bob bought a brand-new bow."),
+ ("violin","HARD","Vera's violin was very valuable, but Bob, Vera's brother, broke the violin's bow, so Bob bravely bought Vera a brand-new bow with his birthday money."),
  ("rocket","SUPER HARD","Clara's crew crafted a clean, clear, crimson rocket."),
- ("sandcastle","EASY","Bobby built a big beach castle, but big waves broke it."),
+ ("sandcastle","EASY","Bobby built a big sandcastle by the beach, but a big blue wave broke Bobby's big sandcastle, so Bobby built a bigger and better one."),
  ("jam","MEDIUM","Jenny the judge chose a giant jar of cherry jam."),
- ("computer","HARD","Carl's clunky computer crashed while Carl clicked and copied code."),
+ ("computer","HARD","Carl clicked, copied, and pasted complex computer code, but the clunky computer crashed, and Carl's careful coworker quickly cleared the cluttered screen."),
  ("snails","SUPER HARD","Six slippery snails slid slowly down the snowy slope."),
 ]
 
-VIDEOS = [dict(name=f"{i+1:02d}_{n}_{l.lower().replace(' ','')}", level="LEVEL: "+l, lv=l, day=i+1, color=LV[l][0], secs=LV[l][1], bg=BGS[i%5], text=t) for i,(n,l,t) in enumerate(RAW)]
+# LONG twisters (more than 14 words, about 20-30) are allowed too, but the video stays short:
+# LONG_SECS seconds. Too fast to read in one go on purpose - people pause or watch again.
+LONG_SECS = 7
+secs_for = lambda l, t: LONG_SECS if len(t.split()) > 14 else LV[l][1]
+VIDEOS = [dict(name=f"{i+1:02d}_{n}_{l.lower().replace(' ','')}", level="LEVEL: "+l, lv=l, day=i+1, color=LV[l][0], secs=secs_for(l, t), bg=BGS[i%5], text=t) for i,(n,l,t) in enumerate(RAW)]
 # optional args: only render videos whose number matches, e.g. `python3 make_videos.py 41 42`
 if sys.argv[1:]:
     VIDEOS = [v for v in VIDEOS if v["name"].split("_")[0] in sys.argv[1:]]
@@ -84,7 +89,10 @@ def text_layer(v):
     maxw = W - LEFT - RIGHT
     centered(d, 250, f"DAY {v['day']}  ·  @masterdictionpro", font("Medium", 40), (255, 255, 255, 190))
     y = 340
-    centered(d, y, "SAY IT 3X FAST!", font("Bold", 96), (255, 214, 0)); y += 140
+    head = "READ IT ALL IN TIME!" if v["secs"] == LONG_SECS else "SAY IT 3X FAST!"
+    hs = 96
+    while d.textlength(head, font=font("Bold", hs)) > maxw: hs -= 4
+    centered(d, y + (96 - hs) // 2, head, font("Bold", hs), (255, 214, 0)); y += 140
     lf = font("Bold", 44)
     tw = d.textlength(v["level"], font=lf)
     x0 = LEFT + (maxw - tw - 52) // 2
@@ -95,7 +103,7 @@ def text_layer(v):
     while True:
         bf = font("Bold", size)
         lines = wrap(d, v["text"], bf, maxw)
-        if len(lines) <= 5 or size <= 64: break
+        if len(lines) <= 5 or size <= 60: break
         size -= 4
     lh = int(size * 1.32)
     for line in lines:
