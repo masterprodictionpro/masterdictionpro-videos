@@ -108,16 +108,14 @@ def text_layer(v):
     lh = int(size * 1.32)
     for line in lines:
         centered(d, y, line, bf, (255, 255, 255)); y += lh
-    y += 50
-    bar_y = y
-    y += 70
+    y += 80  # (no countdown bar since 2026-12-19, Wagner)
     centered(d, y, "Watch again and try!", font("Medium", 46), (220, 220, 230))
     centered(d, y + 66, "How many tries? Comment below", font("Medium", 40), (190, 190, 205))
     sh = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     sh.putalpha(img.getchannel("A").filter(ImageFilter.GaussianBlur(6)).point(lambda a: int(a * 0.6)))
     out = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     out.alpha_composite(sh, (4, 6)); out.alpha_composite(img)
-    return out, bar_y
+    return out
 
 def bg_frame(c1, c2, t, secs):
     # drifting diagonal gradient; one full cycle per video, so the loop is seamless
@@ -132,7 +130,7 @@ def bg_frame(c1, c2, t, secs):
 
 os.makedirs("/home/claude/out/previews", exist_ok=True)
 for v in VIDEOS:
-    layer, bar_y = text_layer(v)
+    layer = text_layer(v)
     total = v["secs"]
     out = f"/home/claude/out/{v['name']}.mp4"
     song = make_track(total, v["day"] % 4, f"/home/claude/out/{v['name']}.wav")  # original background music
@@ -140,19 +138,13 @@ for v in VIDEOS:
                           "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
                           "-i", song,
                           "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
-                          "-c:a", "aac", "-af", f"afade=t=out:st={total-0.3}:d=0.3", "-t", str(total),
+                          "-c:a", "aac", "-b:a", "192k", "-t", str(total),  # no audio fade (Wagner, 2026-12-19)
                           "-movflags", "+faststart", out], stdin=subprocess.PIPE)
     n = int(FPS * total)
     for i in range(n):
         t = i / FPS
         fr = bg_frame(*v["bg"], t, total).convert("RGBA")
         fr.alpha_composite(layer)  # text is visible from frame 1
-        d = ImageDraw.Draw(fr)
-        # countdown bar
-        d.rounded_rectangle((LEFT, bar_y, W - RIGHT, bar_y + 18), 9, fill=(255, 255, 255, 60))
-        rem = 1 - t / total
-        if rem > 0.01:
-            d.rounded_rectangle((LEFT, bar_y, LEFT + int((W - RIGHT - LEFT) * rem), bar_y + 18), 9, fill=v["color"])
         p.stdin.write(fr.convert("RGB").tobytes())
         if i == FPS:
             fr.convert("RGB").save(f"/home/claude/out/previews/{v['name']}.png")

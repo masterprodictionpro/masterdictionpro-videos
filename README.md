@@ -5,7 +5,8 @@
 - `posted.log` - one line per video already posted (file | date | post ids). Post the first video in `videos/` (sorted by name) that is not in this log.
 - `make_videos.py` - renders new batches (edit the RAW list; outputs to /home/claude/out). `python3 make_videos.py 21 22` renders only those numbers.
 - Videos 01-29 (old long style, 15-25s): every video starts with a 1.5s hook screen (big text per level, see HOOKS) to cut early swipe-aways. The hook shows "DAY N" (N = video number) and a follow line. Videos 04-20 were re-rendered with it on 2026-11-23; 01-03 were posted without it.
-- `music.py` - original background music made from code (no samples, no license needed); make_videos.py adds it to every video.
+- `music.py` - original background music made from code (no samples, no license needed); make_videos.py adds it to every video. Since 2026-12-19 (Wagner): more natural acoustic-style sound (strummed guitar, bass, glockenspiel, shaker, snaps, room reverb) and NO fade-out - the tempo fits the video length so the music loops seamlessly when the video replays.
+- No countdown/time bar on the videos (removed 2026-12-19, Wagner). Videos 31-40 were re-rendered with the new music and no bar before posting.
 - Captions from video 04 on: "Day N of the daily tongue twister!" + level line + a 💡 pronunciation tip + comment ask + follow ask; hashtags include #ESL #speakenglish #englishspeaking.
 - SHORT style from video 30 on (changed 2026-12-19, Wagner's idea): 4-6 second videos (EASY 4s, MEDIUM/HARD 5s, SUPER HARD 6s), tongue twister on screen from the first frame, no hook screen, "SAY IT 3X FAST!" header. Twisters must be short: 8-12 words. Reason: on the long videos people left after 2-3 seconds; short videos get watched to the end and replayed.
 - `archive_long/` - the old long versions of 30-40 (never posted, replaced by short versions). Not part of the queue.
